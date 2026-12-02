@@ -368,6 +368,27 @@ const formatRupiah = (amount: number) =>
                       >
                         <Plus className="w-3 h-3" />
                       </button>
+                       </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-[#4A3525]">
+                Metode Pembayaran
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('QRIS')}
+                  className={`py-2 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    paymentMethod === 'QRIS'
+                      ? 'bg-[#3B2314] text-white border-[#3B2314]'
+                      : 'bg-white text-[#4A3525] border-[#DFD2C3] hover:bg-[#F7F1E9]'
+                  }`}
+                >
+                  QRIS
+                </button>
                       
 
 
