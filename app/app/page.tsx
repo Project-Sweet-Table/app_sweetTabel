@@ -241,6 +241,21 @@ const formatRupiah = (amount: number) =>
                 );
               })}
             </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredMenu.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white border border-[#EADFD3] rounded-2xl p-3.5 flex items-center gap-3.5 shadow-[0_1px_2px_rgba(44,24,16,0.04)]"
+                >
+                  <div className="w-20 h-20 rounded-xl bg-[#F3ECE2] shrink-0 overflow-hidden">
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : null}
+                  </div>
 
 
   );
