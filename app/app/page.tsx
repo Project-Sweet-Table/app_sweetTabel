@@ -117,5 +117,20 @@ export default function CustomerHomePage() {
       badgeEl.textContent = String(totalItems);
     }
   }, [totalItems]);
+const formatRupiah = (amount: number) =>
+    `Rp ${amount.toLocaleString('id-ID')}`;
 
+  const handleAddItem = (product: Product) => {
+    setCart((prev) => {
+      const existing = prev.find((item) => item.product.id === product.id);
+      if (existing) {
+        return prev.map((item) =>
+          item.product.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      }
+      return [...prev, { product, quantity: 1 }];
+    });
+  };
 }
