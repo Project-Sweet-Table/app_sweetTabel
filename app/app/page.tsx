@@ -221,6 +221,26 @@ const formatRupiah = (amount: number) =>
               ))}
             </div>
           </section>
+          <section className="space-y-4">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat.value;
+                return (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.value)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                      active
+                        ? 'bg-[#3B2314] text-white'
+                        : 'bg-white text-[#4A3525] border border-[#E6D9C8] hover:bg-[#F5EDE2]'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
 
 
   );
