@@ -190,6 +190,22 @@ const formatRupiah = (amount: number) =>
                           alt={item.name}
                           className="w-full h-full object-cover rounded-xl"
                         />
+                        ) : null}
+                      <span className="absolute top-3 left-3 bg-[#FFFDF9] text-[#3B2314] border border-[#E6D9C8] text-[11px] font-medium px-2.5 py-0.5 rounded-full">
+                        Signature
+                      </span>
+                    </div>
+
+                    <div className="p-3.5">
+                      <h3 className="font-bold text-sm text-[#2C1810]">
+                        {item.name}
+                      </h3>
+                      <p className="text-xs text-[#6E5849] mt-1 line-clamp-2 leading-relaxed">
+                        {item.description}
+                      </p>
+                    </div>
+                  </div>
+
 
   );
 }
