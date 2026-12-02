@@ -273,6 +273,45 @@ const formatRupiah = (amount: number) =>
                         onClick={() => handleAddItem(item)}
                         className="bg-[#3B2314] hover:bg-[#4E2F1B] text-white text-xs font-medium px-3 py-1.5 rounded-lg transition cursor-pointer"
                       ></button>
+                      </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <aside
+          id="pesanan-meja"
+          className="lg:col-span-4 lg:sticky lg:top-20 bg-white border border-[#EADFD3] rounded-2xl p-5 shadow-[0_1px_2px_rgba(44,24,16,0.04)]"
+        >
+          <form onSubmit={handleCheckoutSimulation} className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-base text-[#2C1810]">
+                Pesanan Meja #05
+              </h2>
+              <span className="text-[11px] font-medium text-[#6E5849] bg-[#F6EFE6] px-2.5 py-1 rounded-full">
+                Dine-In
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="customer-name"
+                className="block text-xs font-medium text-[#4A3525]"
+              >
+                Nama Pemesan <span className="text-[#B45309]">*</span>
+              </label>
+              <input
+                id="customer-name"
+                type="text"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                placeholder="Contoh: Nadia Putri"
+                className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-[#DFD2C3] bg-[#FFFDF9] text-[#2C1810] placeholder:text-[#A49080] focus:outline-none focus:ring-2 focus:ring-[#3B2314]/25"
+              />
+            </div>
+                      
 
 
   );
