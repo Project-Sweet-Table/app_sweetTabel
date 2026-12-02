@@ -144,5 +144,26 @@ const formatRupiah = (amount: number) =>
         .filter((item) => item.quantity > 0)
     );
   };
-  
+ return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8 space-y-7">
+          <section className="bg-white border border-[#EADFD3] rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(44,24,16,0.04)]">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-[#F6EFE6] text-[#3B2314] flex items-center justify-center shrink-0">
+                <UtensilsCrossed className="w-4 h-4" />
+              </div>
+              <div>
+                <h1 className="text-sm sm:text-base font-bold text-[#2C1810]">
+                  Selamat Datang di Meja #05!
+                </h1>
+                <p className="text-xs text-[#6E5849] mt-0.5">
+                  Pesan artisan pastry hangat dan kopi seduh segar langsung dari
+                  meja Anda tanpa antre di kasir.
+                </p>
+              </div>
+            </div>
+
+
+  );
 }
