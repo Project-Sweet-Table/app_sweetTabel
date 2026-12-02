@@ -163,7 +163,7 @@ const formatRupiah = (amount: number) =>
                 </p>
               </div>
             </div>
-            
+
             <span className="self-start sm:self-center text-[11px] font-medium text-[#5C3D28] bg-[#F7F1E9] border border-[#E5D8C8] px-3 py-1 rounded-full whitespace-nowrap">
               Smart QR Ordering
             </span>
@@ -176,6 +176,20 @@ const formatRupiah = (amount: number) =>
               </h2>
               <span className="text-xs text-[#7D6656]">Pilihan Favorit Tamu</span>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {signatureItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white border border-[#EADFD3] rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(44,24,16,0.04)]"
+                >
+                  <div>
+                    <div className="relative h-44 bg-[#F3ECE2] p-3">
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="w-full h-full object-cover rounded-xl"
+                        />
 
   );
 }
