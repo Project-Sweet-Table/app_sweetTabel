@@ -48,4 +48,22 @@ const DUMMY_PRODUCTS: Product[] = [
     isSignature: true,
     isAvailable: true,
   },
+  {
+    id: 'prod-4',
+    name: 'Cappuccino Artisan',
+    description: 'Double shot arabika Gayo dengan microfoam susu lembut.',
+    price: 26000,
+    category: 'COFFEE',
+    isSignature: false,
+    isAvailable: true,
+  },
+  {
+    id: 'prod-5',
+    name: 'Matcha Oat Latte',
+    description: 'Ceremonial Uji matcha dingin bersama oat milk creamy.',
+    price: 28000,
+    category: 'NON_COFFEE',
+    isSignature: false,
+    isAvailable: true,
+  },
 ];
