@@ -20,7 +20,7 @@ interface CartItem {
   product: Product;
   quantity: number;
 }
-const DUMMY_PRODUCTS: Product[] = [
+const DATA_PRODUCTS: Product[] = [
   {
     id: 'prod-1',
     name: 'Aren Latte',
@@ -83,3 +83,12 @@ const CATEGORIES: { label: string; value: 'ALL' | ProductCategory }[] = [
   { label: 'Pastry', value: 'PASTRY' },
   { label: 'Dessert', value: 'DESSERT' },
 ];
+export default function CustomerHomePage() {
+  const [selectedCategory, setSelectedCategory] = useState<'ALL' | ProductCategory>('ALL');
+  const [customerName, setCustomerName] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'QRIS' | 'VIRTUAL_ACCOUNT'>('QRIS');
+  const [cart, setCart] = useState<CartItem[]>([
+    { product: DATA_PRODUCTS[1], quantity: 2 },
+    { product: DATA_PRODUCTS[0], quantity: 1 },
+  ]);
+}
