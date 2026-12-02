@@ -20,3 +20,14 @@ interface CartItem {
   product: Product;
   quantity: number;
 }
+const DUMMY_PRODUCTS: Product[] = [
+  {
+    id: 'prod-1',
+    name: 'Aren Latte',
+    description: 'Espresso house-blend & gula aren organik.',
+    price: 24000,
+    category: 'COFFEE',
+    isSignature: true,
+    isAvailable: true,
+  },
+];
