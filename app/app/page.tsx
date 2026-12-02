@@ -133,4 +133,15 @@ const formatRupiah = (amount: number) =>
       return [...prev, { product, quantity: 1 }];
     });
   };
+  const handleUpdateQty = (productId: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item.product.id === productId
+            ? { ...item, quantity: item.quantity + delta }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
 }
