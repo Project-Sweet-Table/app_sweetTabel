@@ -389,6 +389,19 @@ const formatRupiah = (amount: number) =>
                 >
                   QRIS
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('VIRTUAL_ACCOUNT')}
+                  className={`py-2 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    paymentMethod === 'VIRTUAL_ACCOUNT'
+                      ? 'bg-[#3B2314] text-white border-[#3B2314]'
+                      : 'bg-white text-[#4A3525] border-[#DFD2C3] hover:bg-[#F7F1E9]'
+                  }`}
+                >
+                  Virtual Account
+                </button>
+              </div>
+            </div>
                       
 
 
