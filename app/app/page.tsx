@@ -30,4 +30,22 @@ const DUMMY_PRODUCTS: Product[] = [
     isSignature: true,
     isAvailable: true,
   },
+  {
+    id: 'prod-2',
+    name: 'Artisan Butter Croissant',
+    description: 'Laminasi renyah mentega Prancis.',
+    price: 22000,
+    category: 'PASTRY',
+    isSignature: true,
+    isAvailable: true,
+  },
+  {
+    id: 'prod-3',
+    name: 'Viral Roti Luber Coklat',
+    description: 'Brioche hangat isi ganache Belgian.',
+    price: 30000,
+    category: 'PASTRY',
+    isSignature: true,
+    isAvailable: true,
+  },
 ];
