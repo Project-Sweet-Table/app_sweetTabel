@@ -205,6 +205,22 @@ const formatRupiah = (amount: number) =>
                       </p>
                     </div>
                   </div>
+                  <div className="px-3.5 pb-3.5 pt-1 flex items-center justify-between gap-2">
+                    <span className="font-bold text-xs sm:text-sm text-[#2C1810]">
+                      {formatRupiah(item.price)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleAddItem(item)}
+                      className="bg-[#3B2314] hover:bg-[#4E2F1B] text-white text-xs font-medium px-3 py-1.5 rounded-lg transition cursor-pointer"
+                    >
+                      + Tambah
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
 
 
   );
