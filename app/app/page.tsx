@@ -256,6 +256,23 @@ const formatRupiah = (amount: number) =>
                       />
                     ) : null}
                   </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-sm text-[#2C1810] truncate">
+                      {item.name}
+                    </h3>
+                    <p className="text-xs text-[#6E5849] line-clamp-2 mt-0.5 leading-relaxed">
+                      {item.description}
+                    </p>
+
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <span className="font-bold text-xs sm:text-sm text-[#2C1810]">
+                        {formatRupiah(item.price)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleAddItem(item)}
+                        className="bg-[#3B2314] hover:bg-[#4E2F1B] text-white text-xs font-medium px-3 py-1.5 rounded-lg transition cursor-pointer"
+                      ></button>
 
 
   );
