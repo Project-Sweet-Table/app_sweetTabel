@@ -348,6 +348,26 @@ const formatRupiah = (amount: number) =>
                         {formatRupiah(product.price * quantity)}
                       </div>
                     </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateQty(product.id, -1)}
+                        aria-label={`Kurangi ${product.name}`}
+                        className="w-6 h-6 rounded-md border border-[#DFD2C3] text-[#4A3525] hover:bg-[#F5EDE2] flex items-center justify-center cursor-pointer"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="text-xs font-semibold w-4 text-center">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateQty(product.id, 1)}
+                        aria-label={`Tambah ${product.name}`}
+                        className="w-6 h-6 rounded-md border border-[#DFD2C3] text-[#4A3525] hover:bg-[#F5EDE2] flex items-center justify-center cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
                       
 
 
