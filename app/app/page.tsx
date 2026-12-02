@@ -66,4 +66,13 @@ const DUMMY_PRODUCTS: Product[] = [
     isSignature: false,
     isAvailable: true,
   },
+   {
+    id: 'prod-6',
+    name: 'Basque Burnt Cheesecake',
+    description: 'Cheesecake panggang karamel bertekstur lumer lembut.',
+    price: 32000,
+    category: 'DESSERT',
+    isSignature: false,
+    isAvailable: true,
+  },
 ];
