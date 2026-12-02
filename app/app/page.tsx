@@ -91,4 +91,18 @@ export default function CustomerHomePage() {
     { product: DATA_PRODUCTS[1], quantity: 2 },
     { product: DATA_PRODUCTS[0], quantity: 1 },
   ]);
+  const signatureItems = useMemo(
+    () => DATA_PRODUCTS.filter((item) => item.isSignature).slice(0, 3),
+    []
+  );
+
+  const filteredMenu = useMemo(() => {
+    if (selectedCategory === 'ALL') return DATA_PRODUCTS;
+    return DATA_PRODUCTS.filter((item) => item.category === selectedCategory);
+  }, [selectedCategory]);
+
+  const totalItems = useMemo(
+    () => cart.reduce((acc, item) => acc + item.quantity, 0),
+    [cart]
+  );
 }
