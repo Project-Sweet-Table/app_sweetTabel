@@ -163,7 +163,19 @@ const formatRupiah = (amount: number) =>
                 </p>
               </div>
             </div>
+            
+            <span className="self-start sm:self-center text-[11px] font-medium text-[#5C3D28] bg-[#F7F1E9] border border-[#E5D8C8] px-3 py-1 rounded-full whitespace-nowrap">
+              Smart QR Ordering
+            </span>
+          </section>
 
+          <section className="space-y-3.5">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-lg font-bold text-[#2C1810]">
+                SweetTable Signature
+              </h2>
+              <span className="text-xs text-[#7D6656]">Pilihan Favorit Tamu</span>
+            </div>
 
   );
 }
