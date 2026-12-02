@@ -105,4 +105,17 @@ export default function CustomerHomePage() {
     () => cart.reduce((acc, item) => acc + item.quantity, 0),
     [cart]
   );
+  const totalPrice = useMemo(
+    () =>
+      cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0),
+    [cart]
+  );
+
+  useEffect(() => {
+    const badgeEl = document.getElementById('header-cart-badge');
+    if (badgeEl) {
+      badgeEl.textContent = String(totalItems);
+    }
+  }, [totalItems]);
+
 }
