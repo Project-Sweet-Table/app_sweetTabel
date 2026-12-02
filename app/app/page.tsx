@@ -76,3 +76,10 @@ const DUMMY_PRODUCTS: Product[] = [
     isAvailable: true,
   },
 ];
+const CATEGORIES: { label: string; value: 'ALL' | ProductCategory }[] = [
+  { label: 'Semua Menu', value: 'ALL' },
+  { label: 'Coffee', value: 'COFFEE' },
+  { label: 'Non-Coffee', value: 'NON_COFFEE' },
+  { label: 'Pastry', value: 'PASTRY' },
+  { label: 'Dessert', value: 'DESSERT' },
+];
