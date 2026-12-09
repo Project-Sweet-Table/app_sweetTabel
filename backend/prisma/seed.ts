@@ -247,4 +247,71 @@ async function main() {
       isPackage: false,
       imageUrl: '/images/menu/choco-bun.jpg',
     },
-  ]
+    {
+      name: 'SweetTable Viral Roti Luber Coklat',
+      category: ProductCategory.DESSERT,
+      description: 'Roti panggang tebal tabur bubuk kakao dengan saus krim lumer.',
+      price: 30000,
+      stock: 25,
+      isSignature: true,
+      isPackage: false,
+      imageUrl: '/images/menu/roti-luber.jpg',
+    },
+    {
+      name: 'SweetTable Chewy Mochi Cookie',
+      category: ProductCategory.DESSERT,
+      description: 'Cookies lembut kenyal dengan isian krim matcha pistachio.',
+      price: 24000,
+      stock: 30,
+      isSignature: true,
+      isPackage: false,
+      imageUrl: '/images/menu/chewy-cookie.jpg',
+    },
+    {
+      name: 'SweetTable Baby Macaron Cup',
+      category: ProductCategory.DESSERT,
+      description: 'Macaron mini warna-warni khas Prancis berbahan almond.',
+      price: 28000,
+      stock: 25,
+      isSignature: false,
+      isPackage: false,
+      imageUrl: '/images/menu/macaron.jpg',
+    },
+    {
+      name: 'SweetTable Tiramisu Dessert Box',
+      category: ProductCategory.DESSERT,
+      description: 'Lapisan roti lembut, krim mascarpone kopi, dan bubuk cokelat.',
+      price: 32000,
+      stock: 20,
+      isSignature: false,
+      isPackage: false,
+      imageUrl: '/images/menu/tiramisu-box.jpg',
+    },
+    {
+      name: 'SweetTable Choco Cheese Pudding',
+      category: ProductCategory.DESSERT,
+      description: 'Puding cokelat pekat berpadu dengan lapisan krim keju lembut.',
+      price: 25000,
+      stock: 25,
+      isSignature: false,
+      isPackage: false,
+      imageUrl: '/images/menu/choco-cheese-pudding.jpg',
+    },
+  ];
+
+  const count = await prisma.product.count();
+  if (count === 0) {
+    await prisma.product.createMany({ data: products });
+  }
+
+  console.log('Seeding selesai: 2 Staf, 12 Meja (3 Lantai), 24 Menu & Paket.');
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
