@@ -50,3 +50,52 @@ enum ProductCategory {
     COFFEE
     NON_COFFEE
 }
+
+model Order {
+    id            Int           @id @default(autoincrement())
+    orderCode     String        @unique
+    tableId       Int
+    table         TableInfo     @relation(fields: [tableId], references: [id])
+    customerName  String
+    customerPhone String?
+    notes         String?
+    status        OrderStatus   @default(PENDING)
+    paymentMethod PaymentMethod @default(QRIS)
+    paymentStatus PaymentStatus @default(UNPAID)
+    paymentUrl    String?
+    totalPrice    Int
+    createdAt     DateTime      @default(now())
+    updatedAt     DateTime      @updatedAt
+    items         OrderItem[]
+}
+
+model OrderItem {
+    id        Int     @id @default(autoincrement())
+    orderId   Int
+    order     Order   @relation(fields: [orderId], references: [id])
+    productId Int
+    product   Product @relation(fields: [productId], references: [id])
+    quantity  Int
+    subtotal  Int
+}
+
+enum OrderStatus {
+    PENDING
+    PROCESSING
+    DELIVERED
+    COMPLETED
+    CANCELLED
+}
+
+enum PaymentMethod {
+    QRIS
+    EWALLET
+    VIRTUAL_ACCOUNT
+    CASH
+}
+
+enum PaymentStatus {
+    UNPAID
+    PAID
+    EXPIRED
+}
