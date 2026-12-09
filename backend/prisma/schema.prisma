@@ -18,3 +18,13 @@ enum Role {
     ADMIN
     STAFF
 }
+
+model TableInfo {
+    id          Int     @id @default(autoincrement())
+    tableNumber Int     @unique
+    floor       Int     @default(1)
+    zoneName    String
+    qrToken     String  @unique
+    isOccupied  Boolean @default(false)
+    orders      Order[]
+}
