@@ -28,3 +28,25 @@ model TableInfo {
     isOccupied  Boolean @default(false)
     orders      Order[]
 }
+
+model Product {
+    id          Int             @id @default(autoincrement())
+    name        String
+    category    ProductCategory
+    description String?
+    price       Int
+    stock       Int
+    isSignature Boolean         @default(false)
+    isPackage   Boolean         @default(false)
+    isAvailable Boolean         @default(true)
+    imageUrl    String?
+    orderItems  OrderItem[]
+}
+
+enum ProductCategory {
+    PACKAGE
+    PASTRY
+    DESSERT
+    COFFEE
+    NON_COFFEE
+}
