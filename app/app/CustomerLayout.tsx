@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
@@ -7,10 +8,14 @@ import { Camera, Coffee, QrCode, ShoppingBag, X } from 'lucide-react';
 import { TABLE_OPTIONS } from '../lib/customer-dummy';
 
 const DINE_IN_TABLES = TABLE_OPTIONS.filter((opt) => Boolean(opt.tableNumber));
+=======
+import React from "react";
+>>>>>>> c1b542117fb477c969e65c61060ba25f87a122b8
 
 export default function CustomerLayout({
   children,
 }: {
+<<<<<<< HEAD
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -272,3 +277,9 @@ export default function CustomerLayout({
     </div>
   );
 }
+=======
+  children: React.ReactNode;
+}) {
+  return <div className="min-h-screen bg-[#FAF6F0] text-[#2C1810]">{children}</div>;
+}
+>>>>>>> c1b542117fb477c969e65c61060ba25f87a122b8
