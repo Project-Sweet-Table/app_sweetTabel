@@ -20,3 +20,11 @@ build/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Folder dan file konfigurasi AI
+.agents/
+.claude/
+.cursor/
+.devin/
+AGENTS.md
+CLAUDE.md
