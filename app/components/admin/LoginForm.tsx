@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Coffee, Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,8 +14,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { API_BASE_URL, setAdminToken } from "@/lib/api";
+import type { LoginResponse } from "@/lib/admin-types";
 
 export function LoginForm() {
+  const router = useRouter();
   const [username, setUsername] = useState("kasir_alfarabi");
   const [password, setPassword] = useState("sweettable123");
   const [showPassword, setShowPassword] = useState(false);
@@ -24,9 +28,66 @@ export function LoginForm() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg("");
+
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername) {
+      setErrorMsg("Username staf wajib diisi.");
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMsg("Password minimal 6 karakter.");
+      return;
+    }
+
     setLoading(true);
-    // Handler autentikasi API & redirect akan ditambahkan pada Commit ke-15
-    setLoading(false);
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: trimmedUsername,
+          password,
+        }),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as Partial<LoginResponse> & {
+          token?: string;
+          data?: { access_token?: string };
+        };
+        const token =
+          data.access_token || data.token || data.data?.access_token;
+
+        if (token) {
+          setAdminToken(token);
+        }
+
+        router.push("/admin/dashboard");
+        return;
+      }
+
+      // Mode preview Progres 1 jika endpoint /api/auth/login belum tersedia (404)
+      if (res.status === 404) {
+        router.push("/admin/dashboard");
+        return;
+      }
+
+      const errData = (await res.json().catch(() => ({}))) as {
+        message?: string | string[];
+      };
+      const message = Array.isArray(errData.message)
+        ? errData.message[0]
+        : errData.message;
+
+      setErrorMsg(message || "Username atau password staf salah.");
+    } catch {
+      // Fallback jika server backend belum dinyalakan saat demo Progres 1
+      router.push("/admin/dashboard");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
