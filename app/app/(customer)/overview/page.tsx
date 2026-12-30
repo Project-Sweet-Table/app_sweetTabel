@@ -1,66 +1,124 @@
-import Link from 'next/link';
+"use client";
+
+import { Suspense } from "react";
+import Link from "next/link";
 import {
   Building2,
   Clock,
   Coffee,
   Laptop,
+  Lock,
   QrCode,
   ShoppingBag,
   Sparkles,
   Wifi,
-} from 'lucide-react';
+} from "lucide-react";
+import { useTableSession } from "@/hooks/useTableSession";
 
 const ORDERING_STEPS = [
   {
-    step: '01',
-    title: 'Pilih Menu Favorit',
+    step: "01",
+    title: "Pilih Menu Favorit",
     description:
       'Jelajahi Paket Hemat, menu Signature, kopi house-blend, pastry hangat, dan dessert lalu klik "+ Tambah".',
     icon: Coffee,
   },
   {
-    step: '02',
-    title: 'Tentukan Meja atau Scan QR',
+    step: "02",
+    title: "Tentukan Meja atau Scan QR",
     description:
-      'Pengguna Desktop dapat memilih langsung lokasi meja (Lantai 1–3) atau Takeaway di panel keranjang. Pengguna HP cukup tekan tombol "Scan QR Meja" di navbar.',
+      'Pengguna Desktop dapat memilih langsung lokasi meja (Lantai 1–3) atau Takeaway di panel keranjang. Pengguna HP cukup tekan tombol "Scan QR" di navbar.',
     icon: QrCode,
   },
   {
-    step: '03',
-    title: 'Bayar Digital & Nikmati',
+    step: "03",
+    title: "Bayar Digital & Nikmati",
     description:
-      'Isi Nama Pemesan, pilih QRIS, E-Wallet, atau Virtual Account, selesaikan pembayaran, dan pesanan segera diantar ke meja Anda.',
+      "Isi Nama Pemesan, pilih QRIS, E-Wallet, atau Virtual Account, selesaikan pembayaran, dan pesanan segera diantar ke meja Anda.",
     icon: ShoppingBag,
   },
 ];
 
 const FLOOR_INFO = [
   {
-    floor: 'Lantai 1',
-    name: 'Artisan Bakery Counter & Express Area',
-    tables: 'Meja #01 – #04',
-    highlights: 'Aroma roti panggang segar, display pastry, dan area duduk cepat.',
-    badge: 'Ramah Takeaway & Singgah',
+    floor: "Lantai 1",
+    name: "Artisan Bakery Counter & Express Area",
+    tables: "Meja #01 – #04",
+    highlights:
+      "Aroma roti panggang segar, display pastry, dan area duduk cepat.",
+    badge: "Ramah Takeaway & Singgah",
   },
   {
-    floor: 'Lantai 2',
-    name: 'Cozy Dine-In & Work Space',
-    tables: 'Meja #05 – #08',
-    highlights: 'Stopkontak di setiap meja, Wi-Fi cepat, pencahayaan hangat untuk bekerja atau diskusi.',
-    badge: 'Favorit WFC & Meeting',
+    floor: "Lantai 2",
+    name: "Cozy Dine-In & Work Space",
+    tables: "Meja #05 – #08",
+    highlights:
+      "Stopkontak di setiap meja, Wi-Fi cepat, pencahayaan hangat untuk bekerja atau diskusi.",
+    badge: "Favorit WFC & Meeting",
   },
   {
-    floor: 'Lantai 3',
-    name: 'Semi-Outdoor Lounge & Rooftop',
-    tables: 'Meja #09 – #12',
-    highlights: 'Area santai sore hingga malam dengan sirkulasi udara terbuka dan suasana tenang.',
-    badge: 'Santai Sore & Komunitas',
+    floor: "Lantai 3",
+    name: "Semi-Outdoor Lounge & Rooftop",
+    tables: "Meja #09 – #12",
+    highlights:
+      "Area santai sore hingga malam dengan sirkulasi udara terbuka dan suasana tenang.",
+    badge: "Santai Sore & Komunitas",
   },
 ];
 
-export default function OverviewPage() {
+function OverviewContent() {
+  const { session } = useTableSession();
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
+      {/* Banner Sinkronisasi Sesi Meja Lintas Halaman */}
+      {session ? (
+        <div className="rounded-2xl border border-[#C87D32] bg-[#FBF3E8] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#2C1A12] text-[#F3D5A5] flex items-center justify-center shrink-0">
+              {session.source === "QR" ? (
+                <Lock className="w-4 h-4" />
+              ) : (
+                <QrCode className="w-4 h-4" />
+              )}
+            </div>
+            <div>
+              <p className="text-xs font-bold text-[#2C1A12]">
+                Sesi Aktif: Meja #{String(session.tableNumber).padStart(2, "0")}{" "}
+                • Lantai {session.floor}
+              </p>
+              <p className="text-[11px] text-[#6B4F3B]">
+                {session.zoneName} (
+                {session.source === "QR"
+                  ? "Terkunci via Scan QR"
+                  : "Dipilih Manual"}
+                )
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/#pesanan-meja"
+            className="inline-flex items-center justify-center rounded-xl bg-[#2C1A12] px-4 py-2 text-xs font-semibold text-white hover:bg-[#472B1E] transition whitespace-nowrap"
+          >
+            Kembali ke Pesanan Meja
+          </Link>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-[#E2D0BA] bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#6B4F3B]">
+          <span>
+            Belum ada meja yang dipilih. Anda bisa memilih meja di keranjang
+            atau memindai QR di meja Anda.
+          </span>
+          <Link
+            href="/"
+            className="font-semibold text-[#2C1A12] hover:underline whitespace-nowrap"
+          >
+            Buka Katalog Menu →
+          </Link>
+        </div>
+      )}
+
       {/* Profil SweetTable */}
       <section className="rounded-3xl bg-gradient-to-br from-[#2C1A12] to-[#4D2E1F] text-[#FAF5EE] p-6 sm:p-10 shadow-lg">
         <div className="max-w-3xl space-y-4">
@@ -72,7 +130,11 @@ export default function OverviewPage() {
             SweetTable — Artisan Bakery &amp; Coffee
           </h1>
           <p className="text-sm sm:text-base text-[#E5D5C5] leading-relaxed">
-            SweetTable hadir sebagai ruang singgah hangat berlantai tiga yang memadukan racikan kopi arabika Nusantara dengan artisan pastry panggang harian. Dari croissant mentega Prancis hingga brioche cokelat lumer, setiap sajian dibuat segar setiap pagi untuk menemani waktu kerja, obrolan santai, maupun istirahat singkat Anda.
+            SweetTable hadir sebagai ruang singgah hangat berlantai tiga yang
+            memadukan racikan kopi arabika Nusantara dengan artisan pastry
+            panggang harian. Dari croissant mentega Prancis hingga brioche
+            cokelat lumer, setiap sajian dibuat segar setiap pagi untuk menemani
+            waktu kerja, obrolan santai, maupun istirahat singkat Anda.
           </p>
           <div className="pt-2">
             <Link
@@ -93,7 +155,8 @@ export default function OverviewPage() {
             Panduan 3 Langkah Pemesanan
           </h2>
           <p className="text-xs sm:text-sm text-[#6B4F3B] mt-1">
-            Praktis untuk pengunjung di tempat (Dine-In) maupun dibawa pulang (Takeaway)
+            Praktis untuk pengunjung di tempat (Dine-In) maupun dibawa pulang
+            (Takeaway)
           </p>
         </div>
 
@@ -128,13 +191,15 @@ export default function OverviewPage() {
           <div className="flex items-center gap-2.5">
             <Laptop className="w-4 h-4 text-[#8B4E1B] shrink-0" />
             <span>
-              <strong>Mode Desktop:</strong> Pilih langsung meja di dropdown Lokasi Meja pada panel keranjang.
+              <strong>Mode Desktop:</strong> Pilih langsung meja di dropdown
+              Lokasi Meja pada panel keranjang.
             </span>
           </div>
           <div className="flex items-center gap-2.5">
             <QrCode className="w-4 h-4 text-[#8B4E1B] shrink-0" />
             <span>
-              <strong>Mode Mobile:</strong> Ketuk tombol <em>Scan QR Meja</em> di kanan atas navbar.
+              <strong>Mode Mobile:</strong> Ketuk tombol <em>Scan QR</em> di
+              kanan atas navbar.
             </span>
           </div>
         </div>
@@ -150,11 +215,15 @@ export default function OverviewPage() {
           <div className="space-y-2.5 text-xs sm:text-sm border-t border-[#462B1E] pt-4">
             <div className="flex justify-between">
               <span className="text-[#D7C3AE]">Senin – Jumat</span>
-              <span className="font-semibold text-white">07.00 – 22.00 WIB</span>
+              <span className="font-semibold text-white">
+                07.00 – 22.00 WIB
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-[#D7C3AE]">Sabtu – Minggu</span>
-              <span className="font-semibold text-white">07.00 – 23.00 WIB</span>
+              <span className="font-semibold text-white">
+                07.00 – 23.00 WIB
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-[#D7C3AE]">Batch Pastry Pagi</span>
@@ -163,7 +232,9 @@ export default function OverviewPage() {
           </div>
           <div className="rounded-xl bg-[#3E2418] border border-[#5C3726] p-3.5 flex items-center gap-2.5 text-xs text-[#E5D5C5]">
             <Wifi className="w-4 h-4 text-[#F3D5A5] shrink-0" />
-            <span>Wi-Fi berkecepatan tinggi tersedia gratis di seluruh lantai.</span>
+            <span>
+              Wi-Fi berkecepatan tinggi tersedia gratis di seluruh lantai.
+            </span>
           </div>
         </div>
 
@@ -206,5 +277,19 @@ export default function OverviewPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+export default function OverviewPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 text-center text-sm text-[#6B4F3B]">
+          Memuat informasi SweetTable...
+        </div>
+      }
+    >
+      <OverviewContent />
+    </Suspense>
   );
 }
