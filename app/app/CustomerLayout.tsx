@@ -1,38 +1,34 @@
-'use client';
+"use client";
 
-import { useEffect, useState, type ReactNode } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { Camera, Coffee, QrCode, ShoppingBag, X } from 'lucide-react';
-import { TABLE_OPTIONS } from '../lib/customer-dummy';
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Coffee, QrCode, ShoppingBag } from "lucide-react";
+import { useTableSession } from "@/hooks/useTableSession";
+import { ActiveTableBadge } from "@/components/customer/ActiveTableBadge";
+import { QrScannerModal } from "@/components/customer/QrScannerModal";
+import { QrWarningBanner } from "@/components/customer/QrWarningBanner";
 
-const DINE_IN_TABLES = TABLE_OPTIONS.filter((opt) => Boolean(opt.tableNumber));
-
-export default function CustomerLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+function CustomerLayoutContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [cartCount, setCartCount] = useState(0);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
-  const [simulatedTable, setSimulatedTable] = useState(
-    DINE_IN_TABLES[4]?.tableNumber ?? '05',
-  );
+  const [dismissedQrError, setDismissedQrError] = useState<string | null>(null);
+
+  const { session, qrError, resetTableSession } = useTableSession();
 
   useEffect(() => {
     const syncFromStorage = () => {
       try {
-        const raw = window.localStorage.getItem('sweettable_cart');
+        const raw = window.localStorage.getItem("sweettable_cart");
         if (!raw) {
           setCartCount(0);
           return;
         }
         const parsed = JSON.parse(raw) as Record<string, number>;
         const total = Object.values(parsed).reduce(
-          (sum, qty) => sum + (typeof qty === 'number' && qty > 0 ? qty : 0),
-          0,
+          (sum, qty) => sum + (typeof qty === "number" && qty > 0 ? qty : 0),
+          0
         );
         setCartCount(total);
       } catch {
@@ -44,31 +40,28 @@ export default function CustomerLayout({
 
     const handleCartEvent = (event: Event) => {
       const customEvent = event as CustomEvent<number>;
-      if (typeof customEvent.detail === 'number') {
+      if (typeof customEvent.detail === "number") {
         setCartCount(customEvent.detail);
       } else {
         syncFromStorage();
       }
     };
 
-    window.addEventListener('sweettable-cart-count', handleCartEvent);
-    window.addEventListener('storage', syncFromStorage);
+    window.addEventListener("sweettable-cart-count", handleCartEvent);
+    window.addEventListener("storage", syncFromStorage);
     return () => {
-      window.removeEventListener('sweettable-cart-count', handleCartEvent);
-      window.removeEventListener('storage', syncFromStorage);
+      window.removeEventListener("sweettable-cart-count", handleCartEvent);
+      window.removeEventListener("storage", syncFromStorage);
     };
   }, []);
 
   const navLinks = [
-    { label: 'Beranda', href: '/' },
-    { label: 'Overview Cafe', href: '/overview' },
-    { label: 'Hubungi Kami', href: '/contact' },
+    { label: "Beranda", href: "/" },
+    { label: "Overview Cafe", href: "/overview" },
+    { label: "Hubungi Kami", href: "/contact" },
   ];
 
-  const handleConfirmQrSimulation = () => {
-    setIsQrModalOpen(false);
-    router.push(`/?table=${simulatedTable}#pesanan-meja`);
-  };
+  const visibleQrError = qrError && qrError !== dismissedQrError ? qrError : null;
 
   return (
     <div className="min-h-screen bg-[#FBF8F3] text-[#2C1810] flex flex-col">
@@ -103,8 +96,8 @@ export default function CustomerLayout({
                   href={item.href}
                   className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm transition ${
                     isActive
-                      ? 'bg-[#5A3720] text-white font-medium'
-                      : 'text-[#E5D5C5] hover:text-white hover:bg-[#41271B]'
+                      ? "bg-[#5A3720] text-white font-medium"
+                      : "text-[#E5D5C5] hover:text-white hover:bg-[#41271B]"
                   }`}
                 >
                   {item.label}
@@ -113,15 +106,21 @@ export default function CustomerLayout({
             })}
           </nav>
 
-          {/* Kanan Navbar: Tombol Scan QR (Mobile) & Badge Keranjang */}
+          {/* Kanan Navbar: Status Meja Aktif, Tombol Scan QR (Mobile) & Badge Keranjang */}
           <div className="flex items-center gap-2 shrink-0">
+            <ActiveTableBadge
+              session={session}
+              onReset={resetTableSession}
+              onOpenScanner={() => setIsQrModalOpen(true)}
+            />
+
             <button
               type="button"
               onClick={() => setIsQrModalOpen(true)}
               className="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#472B1E] border border-[#653F2D] text-[#F5E6D3] text-xs font-medium hover:bg-[#5A3720] transition cursor-pointer"
             >
               <QrCode className="w-3.5 h-3.5 text-[#E5B880]" />
-              <span>Scan QR Meja</span>
+              <span>Scan QR</span>
             </button>
 
             <Link
@@ -140,7 +139,7 @@ export default function CustomerLayout({
           </div>
         </div>
 
-        {/* Sub-navigasi Mobile agar 3 menu selalu mudah diakses */}
+        {/* Sub-navigasi Mobile */}
         <nav
           aria-label="Navigasi Mobile"
           className="sm:hidden border-t border-[#40261A] px-4 py-2 flex items-center justify-around gap-1 bg-[#25150E]"
@@ -153,8 +152,8 @@ export default function CustomerLayout({
                 href={item.href}
                 className={`px-3 py-1 rounded-full text-xs transition ${
                   isActive
-                    ? 'bg-[#5A3720] text-white font-medium'
-                    : 'text-[#DECBB7] hover:text-white'
+                    ? "bg-[#5A3720] text-white font-medium"
+                    : "text-[#DECBB7] hover:text-white"
                 }`}
               >
                 {item.label}
@@ -163,6 +162,17 @@ export default function CustomerLayout({
           })}
         </nav>
       </header>
+
+      {/* Banner Peringatan jika Token QR Tidak Valid */}
+      {visibleQrError && (
+        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4">
+          <QrWarningBanner
+            message={visibleQrError}
+            onRescan={() => setIsQrModalOpen(true)}
+            onDismiss={() => setDismissedQrError(qrError)}
+          />
+        </div>
+      )}
 
       {/* Konten Utama */}
       <main className="flex-1">{children}</main>
@@ -187,88 +197,23 @@ export default function CustomerLayout({
         </div>
       </footer>
 
-      {/* Modal Simulasi Scan Kamera QR Meja (Khusus Mobile) */}
-      {isQrModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="qr-modal-title"
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-[#FFFDF9] border border-[#E6D8C7] text-[#2C1810] shadow-2xl overflow-hidden">
-            <div className="bg-[#2C1A12] text-white px-5 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Camera className="w-4 h-4 text-[#E5B880]" />
-                <h2 id="qr-modal-title" className="font-semibold text-sm">
-                  Simulasi Scan QR Meja
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsQrModalOpen(false)}
-                aria-label="Tutup modal scan QR"
-                className="p-1 rounded-lg text-[#D7C3AE] hover:text-white hover:bg-[#472B1E] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              {/* Frame Kamera Simulasi */}
-              <div className="relative mx-auto w-52 h-52 rounded-2xl bg-[#1D110C] flex flex-col items-center justify-center overflow-hidden border-2 border-[#C87D32]/60">
-                <div className="absolute inset-4 border-2 border-dashed border-[#E5B880]/70 rounded-xl" />
-                <div className="absolute inset-x-6 top-1/2 h-0.5 bg-[#C87D32] shadow-[0_0_12px_#C87D32]" />
-                <QrCode className="w-16 h-16 text-[#F5E6D3]/90 relative z-10" />
-                <span className="mt-2 text-[11px] text-[#D7C3AE] relative z-10">
-                  Kamera QR Aktif (Simulasi)
-                </span>
-              </div>
-
-              <p className="text-xs text-[#6B4F3B] text-center leading-relaxed">
-                Pilih nomor meja yang tertera pada stiker QR meja Anda untuk mensimulasikan hasil pemindaian kamera.
-              </p>
-
-              <div>
-                <label
-                  htmlFor="qr-table-select"
-                  className="block text-xs font-medium text-[#3B2314] mb-1.5"
-                >
-                  Target QR Meja
-                </label>
-                <select
-                  id="qr-table-select"
-                  value={simulatedTable}
-                  onChange={(e) => setSimulatedTable(e.target.value)}
-                  className="w-full rounded-xl border border-[#D8C7B4] bg-white px-3 py-2 text-sm text-[#2C1810] focus:outline-none focus:ring-2 focus:ring-[#C87D32]"
-                >
-                  {DINE_IN_TABLES.map((opt) => (
-                    <option key={opt.value} value={opt.tableNumber}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsQrModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-[#D8C7B4] text-xs font-medium text-[#5C402D] hover:bg-[#F5ECE1] transition cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmQrSimulation}
-                  className="flex-1 py-2.5 rounded-xl bg-[#2C1A12] text-white text-xs font-semibold hover:bg-[#472B1E] transition cursor-pointer"
-                >
-                  Gunakan Meja #{simulatedTable}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Modal Simulasi Scan Kamera QR Meja */}
+      <QrScannerModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+      />
     </div>
+  );
+}
+
+export default function CustomerLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#FBF8F3]" />}>
+      <CustomerLayoutContent>{children}</CustomerLayoutContent>
+    </Suspense>
   );
 }
