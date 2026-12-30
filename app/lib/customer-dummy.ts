@@ -337,10 +337,14 @@ export const CUSTOMER_MENU_ITEMS: Product[] = [
     isAvailable: true,
   },
   {
-    id: 19,
-    name: 'SweetTable Choco Bun Roll',
-    description: 'Roti lembut panggang keemasan dengan isian cokelat lumer.',
-    price: 20000,
-    stock: 35,
-    category: 'PASTRY',
-    image: '/images/menu/ch
+  id: 24,
+  name: 'SweetTable Choco Cheese Pudding',
+  description: 'Puding cokelat pekat berpadu dengan lapisan krim keju lembut.',
+  price: 25000,
+  stock: 25,
+  category: 'DESSERT',
+  image: '/images/menu/choco-cheese-pudding.webp',
+  isSignature: false,
+  isPackage: false,
+  isAvailable: true,
+}, ]

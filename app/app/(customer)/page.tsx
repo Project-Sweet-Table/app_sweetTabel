@@ -195,9 +195,8 @@ function CustomerHomeContent() {
       toast.success("Pembayaran dikonfirmasi! Pesanan sedang disiapkan.");
     }, 800);
   };
-
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-28 lg:pb-12">
+  <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-28 lg:pb-12">
       {/* Hero Ringkas SweetTable */}
       <section className="mb-8 rounded-3xl bg-gradient-to-br from-[#2C1A12] via-[#3E2418] to-[#563320] p-6 sm:p-8 text-[#FAF5EE] shadow-lg">
         <div className="max-w-2xl space-y-3">
@@ -217,5 +216,6 @@ function CustomerHomeContent() {
           </p>
         </div>
       </section>
-
-      {/* Grid Utama: Katalog (K
+      </div>
+  )
+}

@@ -3,9 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import {
+  Camera,
   CheckCircle2,
   Clock,
-  Instagram,
   MapPin,
   Phone,
   Send,
@@ -103,14 +103,14 @@ export default function ContactPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#472B1E] text-[#F3D5A5] flex items-center justify-center shrink-0">
-                <Instagram className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="font-semibold text-white">Instagram Resmi</p>
-                <p className="text-xs text-[#D7C3AE]">@sweettable.bakery</p>
-              </div>
-            </div>
+  <div className="w-9 h-9 rounded-xl bg-[#472B1E] text-[#F3D5A5] flex items-center justify-center shrink-0">
+    <Camera className="w-4 h-4"/>
+  </div>
+  <div>
+    <p className="font-semibold text-white">Instagram Resmi</p>
+    <p className="text-xs text-[#D7C3AE]">@sweettable.bakery</p>
+  </div>
+</div>
 
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-[#472B1E] text-[#F3D5A5] flex items-center justify-center shrink-0">
