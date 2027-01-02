@@ -176,3 +176,15 @@ Seluruh anggota tim wajib mematuhi alur kolaborasi _branching_ pada repositori `
    - `docs(scope):` Pembaruan dokumentasi proyek di folder `DOKUMENTASI/`.
    - `chore(scope):` Instalasi dependensi atau konfigurasi proyek.
 3. **Penggabungan Kode (_Pull Request_):** Setiap anggota melakukan _push_ ke _branch_ masing-masing, lalu mengajukan **Pull Request (PR)** untuk ditinjau sebelum digabungkan ke `main`.
+
+## 🔐 Akun Demo Panel Admin & Staf (Testing)
+
+Untuk keperluan pengujian panel operasional (`/admin/login`), gunakan salah satu kredensial akun hasil *seeding* database (`backend/prisma/seed.ts`) berikut:
+
+| Role | Username | Password | Hak Akses |
+| :--- | :--- | :--- | :--- |
+| **ADMIN** | `admin_sweet` | `sweettable123` | Akses penuh (Dashboard, Kelola Menu, Daftar Meja) |
+| **STAFF** | `kasir_alfarabi` | `sweettable123` | Kasir & Dapur (Pantauan Pesanan & Status) |
+
+> **Catatan:** Password di atas disimpan dalam bentuk *hash* **bcrypt** pada tabel `User` di PostgreSQL[cite: 14, 18]. Jika database lokal masih kosong, jalankan `npx prisma db seed` di dalam folder `backend/`[cite: 14, 15].
+
