@@ -55,13 +55,14 @@ export interface AdminOrder {
 export interface AdminProduct {
   id: number;
   name: string;
+  category: string;
   description?: string;
-  category: ProductCategory;
   price: number;
   stock: number;
-  imageUrl?: string | null;
   isSignature: boolean;
   isPackage?: boolean;
+  isAvailable?: boolean;
+  imageUrl?: string;
 }
 
 export interface AdminTableInfo {
