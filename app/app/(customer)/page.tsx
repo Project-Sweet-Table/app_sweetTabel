@@ -21,10 +21,7 @@ import {
   type PaymentModalData,
 } from "@/components/customer/PaymentModal";
 import { MobileCartBar } from "@/components/customer/MobileCartBar";
-import {
-  TABLE_OPTIONS,
-  type PaymentMethodId,
-} from "@/lib/customer-dummy";
+import { TABLE_OPTIONS, type PaymentMethodId } from "@/lib/customer-dummy";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
@@ -63,15 +60,17 @@ function CustomerHomeContent() {
   const [paymentModalData, setPaymentModalData] =
     useState<PaymentModalData | null>(null);
 
-  const effectiveTableLabel = isLockedByQr && session
-    ? `Lantai ${session.floor} - Meja #${String(session.tableNumber).padStart(
-        2,
-        "0"
-      )}`
-    : selectedTable;
+  const effectiveTableLabel =
+    isLockedByQr && session
+      ? `Lantai ${session.floor} - Meja #${String(session.tableNumber).padStart(
+          2,
+          "0"
+        )}`
+      : selectedTable;
 
   const packageProducts = useMemo(
-    () => products.filter((item) => item.category === "PACKAGE" || item.isPackage),
+    () =>
+      products.filter((item) => item.category === "PACKAGE" || item.isPackage),
     [products]
   );
 
@@ -101,7 +100,8 @@ function CustomerHomeContent() {
     setFormError(null);
 
     if (cartEntries.length === 0) {
-      const msg = "Keranjang masih kosong. Tambahkan minimal 1 menu terlebih dahulu.";
+      const msg =
+        "Keranjang masih kosong. Tambahkan minimal 1 menu terlebih dahulu.";
       setFormError(msg);
       toast.error(msg);
       return;
@@ -155,18 +155,17 @@ function CustomerHomeContent() {
         const status = err.response?.status;
         const apiMessage = err.response?.data?.message;
 
-        // Jika error validasi/bisnis dari backend (400/422/429), tampilkan pesannya
         if (status === 400 || status === 422 || status === 429) {
           const msg = Array.isArray(apiMessage)
             ? apiMessage[0]
-            : apiMessage || "Data pesanan tidak valid. Periksa kembali keranjang Anda.";
+            : apiMessage ||
+              "Data pesanan tidak valid. Periksa kembali keranjang Anda.";
           setFormError(msg);
           toast.error(msg);
           return;
         }
       }
 
-      // Fallback simulasi agar demo Progres 2 tetap lancar bila endpoint /orders belum siap
       const fallbackCode = `SWT-SIM-${Date.now().toString().slice(-5)}`;
       setPaymentModalData({
         orderCode: fallbackCode,
@@ -177,7 +176,9 @@ function CustomerHomeContent() {
         items: cartEntries,
         isPaid: false,
       });
-      toast.info("Mode simulasi aktif — silakan lanjutkan konfirmasi pembayaran.");
+      toast.info(
+        "Mode simulasi aktif — silakan lanjutkan konfirmasi pembayaran."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -195,15 +196,18 @@ function CustomerHomeContent() {
       toast.success("Pembayaran dikonfirmasi! Pesanan sedang disiapkan.");
     }, 800);
   };
+
   return (
-  <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-28 lg:pb-12">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-28 lg:pb-12">
       {/* Hero Ringkas SweetTable */}
-      <section className="mb-8 rounded-3xl bg-gradient-to-br from-[#2C1A12] via-[#3E2418] to-[#563320] p-6 sm:p-8 text-[#FAF5EE] shadow-lg">
+      <section className="mb-8 rounded-3xl bg-linear-to-br from-[#2C1A12] via-[#3E2418] to-[#563320] p-6 sm:p-8 text-[#FAF5EE] shadow-lg">
         <div className="max-w-2xl space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#6E452F] bg-[#472B1E] px-3 py-1 text-xs text-[#F3D5A5]">
             <Sparkles className="h-3.5 w-3.5" />
             <span>
-              {isUsingApi ? "Terhubung ke Katalog Live" : "Katalog Artisan SweetTable"}
+              {isUsingApi
+                ? "Terhubung ke Katalog Live"
+                : "Katalog Artisan SweetTable"}
             </span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
@@ -216,6 +220,135 @@ function CustomerHomeContent() {
           </p>
         </div>
       </section>
+
+      {/* Grid Utama: Katalog (Kiri) & Keranjang (Kanan) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8 space-y-10">
+          {/* Seksi 1: Paket Hemat */}
+          <PackageSection
+            products={packageProducts}
+            cart={cart}
+            isLoading={isLoading}
+            onAdd={addItem}
+            onDecrease={decreaseItem}
+            onIncrease={addItem}
+          />
+
+          {/* Seksi 2: Signature */}
+          <SignatureSection
+            products={signatureProducts}
+            cart={cart}
+            isLoading={isLoading}
+            onAdd={addItem}
+            onDecrease={decreaseItem}
+            onIncrease={addItem}
+          />
+
+          {/* Seksi 3: Katalog Lengkap & Filter */}
+          <section id="katalog-menu" className="space-y-4 scroll-mt-24">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-[#EFE5D8] text-[#2C1A12] flex items-center justify-center shrink-0">
+                <Utensils className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-lg sm:text-xl font-bold text-[#2C1810]">
+                  Semua Katalog Menu
+                </h2>
+                <p className="text-xs text-[#6B4F3B]">
+                  Kopi, non-coffee, roti panggang, dan dessert harian
+                </p>
+              </div>
+            </div>
+
+            <CategoryFilterTabs
+              activeCategory={activeCategory}
+              onCategoryChange={setActiveCategory}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              totalResults={filteredCatalog.length}
+            />
+
+            {isLoading ? (
+              <CatalogSkeleton count={6} />
+            ) : filteredCatalog.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#DFCBB5] bg-white p-8 text-center space-y-2">
+                <Coffee className="w-8 h-8 mx-auto text-[#B5977E]" />
+                <p className="text-sm font-semibold text-[#2C1810]">
+                  Menu tidak ditemukan
+                </p>
+                <p className="text-xs text-[#6B4F3B]">
+                  Coba ubah kata kunci pencarian atau pilih tab &ldquo;Semua
+                  Menu&rdquo;.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {filteredCatalog.map((product) => (
+                  <ProductCard
+                    key={String(product.id)}
+                    product={product}
+                    qty={cart[String(product.id)] ?? 0}
+                    variant="catalog"
+                    onAdd={addItem}
+                    onDecrease={decreaseItem}
+                    onIncrease={addItem}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Panel Keranjang Belanja (Kanan / Sticky Desktop) */}
+        <CartPanel
+          entries={cartEntries}
+          totalItems={totalItems}
+          totalPrice={totalPrice}
+          customerName={customerName}
+          onCustomerNameChange={setCustomerName}
+          session={session}
+          selectedTable={selectedTable}
+          onSelectedTableChange={setSelectedTable}
+          onResetTableSession={resetTableSession}
+          paymentMethod={paymentMethod}
+          onPaymentMethodChange={setPaymentMethod}
+          formError={formError}
+          isSubmitting={isSubmitting}
+          onAdd={addItem}
+          onDecrease={decreaseItem}
+          onRemove={removeItem}
+          onSubmit={handleCheckoutSubmit}
+        />
       </div>
-  )
+
+      {/* Bar Keranjang Mengambang (Khusus Mobile) */}
+      <MobileCartBar
+        totalItems={totalItems}
+        totalPrice={totalPrice}
+        tableLabel={effectiveTableLabel}
+      />
+
+      {/* Modal Instruksi Pembayaran Digital */}
+      <PaymentModal
+        data={paymentModalData}
+        isConfirming={isConfirmingPayment}
+        onClose={() => setPaymentModalData(null)}
+        onConfirmPayment={handleConfirmPayment}
+      />
+    </div>
+  );
+}
+
+export default function CustomerHomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 text-center text-sm text-[#6B4F3B]">
+          Memuat katalog SweetTable...
+        </div>
+      }
+    >
+      <CustomerHomeContent />
+    </Suspense>
+  );
 }
