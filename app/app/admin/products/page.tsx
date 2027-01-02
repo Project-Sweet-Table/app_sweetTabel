@@ -6,7 +6,10 @@ import { Plus, RefreshCw, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminHeader } from "@/components/admin/AdminHeader";
-import { ProductFilterBar } from "@/components/admin/ProductFilterBar";
+import {
+  ProductFilterBar,
+  type ProductCategoryFilter,
+} from "@/components/admin/ProductFilterBar";
 import { ProductsTable } from "@/components/admin/ProductsTable";
 import { ProductsSkeleton } from "@/components/admin/ProductsSkeleton";
 import { ProductFormModal } from "@/components/admin/ProductFormModal";
@@ -18,8 +21,10 @@ import { DUMMY_PRODUCTS } from "@/lib/admin-dummy";
 import type { AdminProduct } from "@/lib/admin-types";
 
 const fetchProducts = async (url: string): Promise<AdminProduct[]> => {
-  const { data } = await adminApi.get<AdminProduct[]>(url);
-  return data;
+  const { data } = await adminApi.get(url);
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
 };
 
 export default function AdminProductsPage() {
@@ -38,7 +43,8 @@ export default function AdminProductsPage() {
   const [localProducts, setLocalProducts] = useState<AdminProduct[]>(
     DUMMY_PRODUCTS as AdminProduct[]
   );
-  const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [selectedCategory, setSelectedCategory] =
+    useState<ProductCategoryFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(
@@ -48,9 +54,10 @@ export default function AdminProductsPage() {
     useState<AdminProduct | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const safeApiProducts = Array.isArray(apiProducts) ? apiProducts : [];
   const isUsingFallback =
-    Boolean(error) || (!isLoading && (!apiProducts || apiProducts.length === 0));
-  const products = isUsingFallback ? localProducts : apiProducts!;
+    Boolean(error) || (!isLoading && safeApiProducts.length === 0);
+  const products = isUsingFallback ? localProducts : safeApiProducts;
 
   const filteredProducts = useMemo(() => {
     const keyword = searchQuery.trim().toLowerCase();
@@ -210,14 +217,16 @@ export default function AdminProductsPage() {
       </div>
 
       {isModalOpen && (
-        <ProductFormModal
-          product={editingProduct}
-          onClose={() => {
-            setIsModalOpen(false);
-            setEditingProduct(null);
-          }}
-          onSave={handleSaveProduct}
-        />
+      <ProductFormModal
+  isOpen={isModalOpen}
+  editingProduct={editingProduct}
+  onClose={() => {
+    setIsModalOpen(false);
+    setEditingProduct(null);
+  }}
+  onSubmit={handleSaveProduct}
+/>
+
       )}
 
       <DeleteProductDialog
