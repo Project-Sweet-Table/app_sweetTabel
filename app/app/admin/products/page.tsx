@@ -2,64 +2,68 @@
 
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import { Plus } from "lucide-react";
+import { Plus, RefreshCw, WifiOff } from "lucide-react";
+import { toast } from "sonner";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminHeader } from "@/components/admin/AdminHeader";
-import {
-  ProductFilterBar,
-  type ProductCategoryFilter,
-} from "@/components/admin/ProductFilterBar";
+import { ProductFilterBar } from "@/components/admin/ProductFilterBar";
 import { ProductsTable } from "@/components/admin/ProductsTable";
-import {
-  ProductFormModal,
-  type ProductFormValues,
-} from "@/components/admin/ProductFormModal";
+import { ProductsSkeleton } from "@/components/admin/ProductsSkeleton";
+import { ProductFormModal } from "@/components/admin/ProductFormModal";
+import { DeleteProductDialog } from "@/components/admin/DeleteProductDialog";
 import { Button } from "@/components/ui/button";
-import { API_BASE_URL } from "@/lib/api";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { adminApi, extractApiErrorMessage } from "@/lib/api";
 import { DUMMY_PRODUCTS } from "@/lib/admin-dummy";
 import type { AdminProduct } from "@/lib/admin-types";
 
-const fetcher = async (url: string): Promise<AdminProduct[]> => {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Gagal mengambil data produk");
-  const json = await res.json();
-  return Array.isArray(json) ? json : (json.data ?? []);
+const fetchProducts = async (url: string): Promise<AdminProduct[]> => {
+  const { data } = await adminApi.get<AdminProduct[]>(url);
+  return data;
 };
 
 export default function AdminProductsPage() {
-  const { data: apiProducts, mutate } = useSWR<AdminProduct[]>(
-    `${API_BASE_URL}/products`,
-    fetcher,
-    { shouldRetryOnError: false }
-  );
+  useAdminAuth(false);
 
-  // State lokal sementara untuk preview/dummy saat API belum aktif
+  const {
+    data: apiProducts,
+    error,
+    isLoading,
+    isValidating,
+    mutate,
+  } = useSWR<AdminProduct[]>("/products", fetchProducts, {
+    shouldRetryOnError: false,
+  });
+
   const [localProducts, setLocalProducts] = useState<AdminProduct[]>(
     DUMMY_PRODUCTS as AdminProduct[]
   );
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] =
-    useState<ProductCategoryFilter>("ALL");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(
     null
   );
+  const [deletingProduct, setDeletingProduct] =
+    useState<AdminProduct | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const isUsingApi = Array.isArray(apiProducts) && apiProducts.length > 0;
-  const products = isUsingApi ? apiProducts : localProducts;
+  const isUsingFallback =
+    Boolean(error) || (!isLoading && (!apiProducts || apiProducts.length === 0));
+  const products = isUsingFallback ? localProducts : apiProducts!;
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
+    const keyword = searchQuery.trim().toLowerCase();
+    return products.filter((item) => {
       const matchCategory =
-        selectedCategory === "ALL" || product.category === selectedCategory;
-      const matchSearch = product.name
-        .toLowerCase()
-        .includes(searchQuery.trim().toLowerCase());
-      return matchCategory && matchSearch;
+        selectedCategory === "ALL" || item.category === selectedCategory;
+      const matchKeyword =
+        !keyword || item.name.toLowerCase().includes(keyword);
+      return matchCategory && matchKeyword;
     });
   }, [products, selectedCategory, searchQuery]);
 
-  const handleOpenAdd = () => {
+  const handleOpenCreate = () => {
     setEditingProduct(null);
     setIsModalOpen(true);
   };
@@ -69,122 +73,158 @@ export default function AdminProductsPage() {
     setIsModalOpen(true);
   };
 
-  const handleSubmitProduct = async (
-    values: ProductFormValues,
-    editingId?: number
+  const handleSaveProduct = async (
+    payload: Omit<AdminProduct, "id"> & { id?: number }
   ) => {
-    if (editingId) {
-      // Update lokal dulu agar UI responsif
-      setLocalProducts((prev) =>
-        prev.map((item) =>
-          item.id === editingId ? { ...item, ...values } : item
-        )
-      );
-      if (isUsingApi) {
-        try {
-          await fetch(`${API_BASE_URL}/products/${editingId}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(values),
-          });
-          await mutate();
-        } catch {
-          // Abaikan sementara jika endpoint terproteksi/offline
-        }
+    const isEdit = Boolean(payload.id);
+    try {
+      if (isEdit) {
+        await adminApi.patch(`/products/${payload.id}`, payload);
+        toast.success(`Menu "${payload.name}" berhasil diperbarui.`);
+      } else {
+        await adminApi.post("/products", payload);
+        toast.success(`Menu "${payload.name}" berhasil ditambahkan.`);
       }
-    } else {
-      const newProduct = {
-        id: Date.now(),
-        ...values,
-      } as AdminProduct;
-      setLocalProducts((prev) => [newProduct, ...prev]);
-
-      if (isUsingApi) {
-        try {
-          await fetch(`${API_BASE_URL}/products`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(values),
-          });
-          await mutate();
-        } catch {
-          // Abaikan sementara jika endpoint terproteksi/offline
+      await mutate();
+    } catch (err) {
+      const message = extractApiErrorMessage(
+        err,
+        "Gagal menyimpan data menu."
+      );
+      if (message.includes("tidak dapat dijangkau")) {
+        if (isEdit) {
+          setLocalProducts((prev) =>
+            prev.map((item) =>
+              item.id === payload.id ? { ...item, ...payload } : item
+            )
+          );
+          toast.info(`Mode preview: "${payload.name}" diperbarui lokal.`);
+        } else {
+          const nextId =
+            Math.max(0, ...localProducts.map((p) => p.id)) + 1;
+          setLocalProducts((prev) => [{ ...payload, id: nextId }, ...prev]);
+          toast.info(`Mode preview: "${payload.name}" ditambahkan lokal.`);
         }
+      } else {
+        toast.error(message);
+        return;
       }
     }
-
     setIsModalOpen(false);
     setEditingProduct(null);
   };
 
-  const handleDeleteProduct = async (product: AdminProduct) => {
-    const confirmed = window.confirm(
-      `Hapus menu "${product.name}" dari katalog?`
-    );
-    if (!confirmed) return;
-
-    setLocalProducts((prev) => prev.filter((item) => item.id !== product.id));
-
-    if (isUsingApi) {
-      try {
-        await fetch(`${API_BASE_URL}/products/${product.id}`, {
-          method: "DELETE",
-        });
-        await mutate();
-      } catch {
-        // Abaikan sementara jika endpoint terproteksi/offline
+  const handleConfirmDelete = async (product: AdminProduct) => {
+    setIsDeleting(true);
+    try {
+      await adminApi.delete(`/products/${product.id}`);
+      await mutate();
+      toast.success(`Menu "${product.name}" berhasil dihapus.`);
+    } catch (err) {
+      const message = extractApiErrorMessage(err, "Gagal menghapus menu.");
+      if (message.includes("tidak dapat dijangkau")) {
+        setLocalProducts((prev) =>
+          prev.filter((item) => item.id !== product.id)
+        );
+        toast.info(`Mode preview: "${product.name}" dihapus lokal.`);
+      } else {
+        toast.error(message);
       }
+    } finally {
+      setIsDeleting(false);
+      setDeletingProduct(null);
     }
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8F7F4]">
+    <div className="flex min-h-screen bg-[#FAF7F2]">
       <AdminSidebar />
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <AdminHeader
-          title="Kelola Menu Produk"
-          subtitle={
-            isUsingApi
-              ? "Terhubung langsung ke API Backend SweetTable"
-              : "Mode Preview Data Dummy (Backend belum aktif)"
-          }
-          rightAction={
-            <Button
-              type="button"
-              onClick={handleOpenAdd}
-              className="rounded-full bg-[#2C1A12] text-white hover:bg-[#3E2723] gap-1.5"
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Menu
-            </Button>
-          }
+          title="Kelola Menu & Stok"
+          subtitle="Tambah, perbarui harga, dan pantau ketersediaan produk SweetTable."
         />
 
-        <main className="p-6 space-y-5">
-          <ProductFilterBar
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            selectedCategory={selectedCategory}
-            onCategoryChange={setSelectedCategory}
-          />
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 p-6">
+          {/* Bar Status & Tombol Aksi */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {isUsingFallback ? (
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+                <WifiOff className="h-3.5 w-3.5" />
+                Backend offline — mode preview data dummy
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                Terhubung ke API katalog ({products.length} menu)
+              </div>
+            )}
 
-          <ProductsTable
-            products={filteredProducts}
-            onEdit={handleOpenEdit}
-            onDelete={handleDeleteProduct}
-          />
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => mutate()}
+                disabled={isValidating}
+                className="border-[#E5DDD3] bg-white text-[#2C1A12] hover:bg-[#F3ECE2]"
+              >
+                <RefreshCw
+                  className={`mr-1.5 h-3.5 w-3.5 ${
+                    isValidating ? "animate-spin" : ""
+                  }`}
+                />
+                Sinkronkan
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleOpenCreate}
+                className="bg-[#2C1A12] text-white hover:bg-[#3E2723]"
+              >
+                <Plus className="mr-1.5 h-4 w-4" />
+                Tambah Menu
+              </Button>
+            </div>
+          </div>
+
+          {isLoading ? (
+            <ProductsSkeleton />
+          ) : (
+            <>
+              <ProductFilterBar
+                selectedCategory={selectedCategory}
+                onCategoryChange={setSelectedCategory}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+              />
+              <ProductsTable
+                products={filteredProducts}
+                onEdit={handleOpenEdit}
+                onDeleteRequest={setDeletingProduct}
+              />
+            </>
+          )}
         </main>
       </div>
 
-      <ProductFormModal
-        isOpen={isModalOpen}
-        editingProduct={editingProduct}
-        onClose={() => {
-          setIsModalOpen(false);
-          setEditingProduct(null);
-        }}
-        onSubmit={handleSubmitProduct}
+      {isModalOpen && (
+        <ProductFormModal
+          product={editingProduct}
+          onClose={() => {
+            setIsModalOpen(false);
+            setEditingProduct(null);
+          }}
+          onSave={handleSaveProduct}
+        />
+      )}
+
+      <DeleteProductDialog
+        product={deletingProduct}
+        isDeleting={isDeleting}
+        onCancel={() => setDeletingProduct(null)}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );
