@@ -1,65 +1,59 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { LogOut, UserCircle2 } from "lucide-react";
-import { clearAdminToken } from "@/lib/api";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 
 interface AdminHeaderProps {
   title: string;
   subtitle?: string;
-  staffName?: string;
-  staffRole?: string;
-  rightAction?: ReactNode;
 }
 
-export function AdminHeader({
-  title,
-  subtitle,
-  staffName = "Alfarabi",
-  staffRole = "Staf",
-  rightAction,
-}: AdminHeaderProps) {
-  const router = useRouter();
+export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
+  const { user, logoutSession } = useAdminAuth(false);
 
   const handleLogout = () => {
-    clearAdminToken();
-    router.push("/admin/login");
+    logoutSession();
+    toast.success("Berhasil keluar dari portal staf.");
   };
 
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-[#E7DDD2] bg-[#FAF7F2]/95 px-6 py-4 backdrop-blur">
+    <header className="flex flex-col gap-3 border-b border-[#E5DDD3] bg-white px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h2 className="font-serif text-2xl font-bold tracking-tight text-[#2C1A12]">
-          {title}
-        </h2>
+        <h1 className="text-xl font-bold text-[#2C1A12]">{title}</h1>
         {subtitle && (
-          <p className="mt-0.5 text-sm text-[#6B5447]">{subtitle}</p>
+          <p className="text-xs text-[#6B5B53] mt-0.5">{subtitle}</p>
         )}
       </div>
 
       <div className="flex items-center gap-3">
-        {rightAction}
-
-        <div className="hidden items-center gap-2.5 rounded-lg border border-[#E7DDD2] bg-white px-3 py-1.5 sm:flex">
-          <UserCircle2 className="h-5 w-5 text-[#8B5E3C]" />
-          <div className="leading-tight">
-            <p className="text-xs font-semibold text-[#2C1A12]">
-              {staffName}
-            </p>
-            <p className="text-[11px] text-[#8B5E3C]">{staffRole}</p>
+        <div className="flex items-center gap-2 rounded-full border border-[#E5DDD3] bg-[#FAF7F2] px-3 py-1.5">
+          <UserCircle2 className="h-4 w-4 text-[#8B4E1B]" />
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-[#2C1A12]">
+              {user?.nama || "Staf SweetTable"}
+            </span>
+            <Badge
+              variant="secondary"
+              className="bg-[#2C1A12] text-[10px] text-white hover:bg-[#2C1A12]"
+            >
+              {user?.role || "STAFF"}
+            </Badge>
           </div>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={handleLogout}
-          title="Keluar Portal"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7DDD2] bg-white px-3 py-2 text-xs font-medium text-[#2C1A12] transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+          className="border-[#E5DDD3] text-[#2C1A12] hover:bg-red-50 hover:text-red-700 hover:border-red-200"
         >
-          <LogOut className="h-4 w-4" />
-          <span className="hidden md:inline">Keluar</span>
-        </button>
+          <LogOut className="mr-1.5 h-3.5 w-3.5" />
+          Keluar
+        </Button>
       </div>
     </header>
   );
