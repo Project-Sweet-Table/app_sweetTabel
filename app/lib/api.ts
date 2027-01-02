@@ -1,3 +1,5 @@
+import axios, { AxiosError } from "axios";
+
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
 
@@ -18,61 +20,46 @@ export function clearAdminToken(): void {
   localStorage.removeItem(ADMIN_TOKEN_KEY);
 }
 
-export async function apiFetch<T>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<T> {
+export const adminApi = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+  timeout: 10000,
+});
+
+// Otomatis sisipkan header Authorization Bearer JWT di setiap request admin
+adminApi.interceptors.request.use((config) => {
   const token = getAdminToken();
-  const headers = new Headers(options.headers);
-
-  if (!headers.has("Content-Type") && options.body) {
-    headers.set("Content-Type", "application/json");
-  }
-
   if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
+    config.headers.Authorization = `Bearer ${token}`;
   }
+  return config;
+});
 
-  const url = endpoint.startsWith("http")
-    ? endpoint
-    : `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
-
-  if (response.status === 401) {
-    clearAdminToken();
-    if (
-      typeof window !== "undefined" &&
-      !window.location.pathname.startsWith("/admin/login")
-    ) {
-      window.location.href = "/admin/login";
-    }
-    throw new Error("Sesi login habis. Silakan login kembali.");
-  }
-
-  if (!response.ok) {
-    let message = `Request gagal dengan status ${response.status}`;
-    try {
-      const errBody = await response.json();
-      if (errBody?.message) {
-        message = Array.isArray(errBody.message)
-          ? errBody.message.join(", ")
-          : errBody.message;
+// Tangani respons error global (401 -> redirect ke /admin/login)
+adminApi.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError<{ message?: string | string[] }>) => {
+    if (error.response?.status === 401 && typeof window !== "undefined") {
+      clearAdminToken();
+      if (!window.location.pathname.includes("/admin/login")) {
+        window.location.href = "/admin/login";
       }
-    } catch {
-      // Abaikan jika respons bukan JSON
     }
-    throw new Error(message);
+    return Promise.reject(error);
   }
+);
 
-  if (response.status === 204) {
-    return undefined as T;
+export function extractApiErrorMessage(
+  error: unknown,
+  fallback = "Terjadi kesalahan pada server."
+): string {
+  if (axios.isAxiosError(error)) {
+    const msg = error.response?.data?.message;
+    if (Array.isArray(msg)) return msg.join(", ");
+    if (typeof msg === "string" && msg.trim()) return msg;
+    if (!error.response) return "Server backend tidak dapat dijangkau.";
   }
-
-  return response.json() as Promise<T>;
+  return fallback;
 }
-
-export const swrFetcher = <T>(endpoint: string) => apiFetch<T>(endpoint);
