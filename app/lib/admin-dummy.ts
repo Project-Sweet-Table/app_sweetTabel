@@ -1,4 +1,3 @@
-import type { AdminOrder } from "./admin-types";
 import type { AdminOrder, AdminProduct, AdminTableInfo } from "./admin-types";
 
 export const DUMMY_ORDERS: AdminOrder[] = [
