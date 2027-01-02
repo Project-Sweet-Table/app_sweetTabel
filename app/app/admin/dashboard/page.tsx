@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { RefreshCw, WifiOff } from "lucide-react";
 import { toast } from "sonner";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { StatsCards } from "@/components/admin/StatsCards";
 import { OrdersTable } from "@/components/admin/OrdersTable";
@@ -26,6 +27,17 @@ export default function AdminDashboardPage() {
 
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<number | null>(null);
+
+  // Hitung pesanan aktif & meja terisi di sini
+  const activeOrdersCount = orders.filter(
+    (order) => order.status !== "COMPLETED"
+  ).length;
+
+  const occupiedTablesCount = new Set(
+    orders
+      .filter((order) => order.status !== "COMPLETED")
+      .map((order) => order.tableNumber)
+  ).size;
 
   const handleUpdateStatus = async (
     orderId: number,
@@ -62,58 +74,67 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF7F2]">
-      <AdminHeader
-        title="Pantauan Pesanan & Dapur"
-        subtitle="Kelola pesanan masuk dari pelanggan meja 1–12 secara real-time."
-      />
+    <div className="flex min-h-screen w-full bg-[#FAF7F2]">
+      {/* Sidebar navigasi 3 menu di sebelah kiri */}
+      <AdminSidebar activeOrderCount={activeOrdersCount} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-6">
-        {/* Bar Status Koneksi & Tombol Refresh */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {isUsingFallback ? (
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
-              <WifiOff className="h-3.5 w-3.5" />
-              Backend offline — menampilkan data preview dummy
-            </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AdminHeader
+          title="Pantauan Pesanan & Dapur"
+          subtitle="Kelola pesanan masuk dari pelanggan meja 1–12 secara real-time."
+        />
+
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-6">
+          {/* Bar Status Koneksi & Tombol Refresh */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {isUsingFallback ? (
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+                <WifiOff className="h-3.5 w-3.5" />
+                Backend offline — menampilkan data preview dummy
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                Terhubung ke server (auto-refresh aktif)
+              </div>
+            )}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => mutateOrders()}
+              disabled={isValidating}
+              className="border-[#E5DDD3] bg-white text-[#2C1A12] hover:bg-[#F3ECE2]"
+            >
+              <RefreshCw
+                className={`mr-1.5 h-3.5 w-3.5 ${
+                  isValidating ? "animate-spin" : ""
+                }`}
+              />
+              Muat Ulang Data
+            </Button>
+          </div>
+
+          {isLoading ? (
+            <DashboardSkeleton />
           ) : (
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Terhubung ke server (auto-refresh aktif)
-            </div>
+            <>
+              <StatsCards
+                orders={orders}
+                occupiedTablesCount={occupiedTablesCount}
+                totalTables={12}
+              />
+              <OrdersTable
+                orders={orders}
+                updatingOrderId={updatingOrderId}
+                onUpdateStatus={handleUpdateStatus}
+                onSelectOrder={setSelectedOrder}
+              />
+            </>
           )}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => mutateOrders()}
-            disabled={isValidating}
-            className="border-[#E5DDD3] bg-white text-[#2C1A12] hover:bg-[#F3ECE2]"
-          >
-            <RefreshCw
-              className={`mr-1.5 h-3.5 w-3.5 ${
-                isValidating ? "animate-spin" : ""
-              }`}
-            />
-            Muat Ulang Data
-          </Button>
-        </div>
-
-        {isLoading ? (
-          <DashboardSkeleton />
-        ) : (
-          <>
-            <StatsCards orders={orders} />
-            <OrdersTable
-              orders={orders}
-              updatingOrderId={updatingOrderId}
-              onUpdateStatus={handleUpdateStatus}
-              onSelectOrder={setSelectedOrder}
-            />
-          </>
-        )}
-      </main>
+        </main>
+      </div>
 
       <OrderDetailModal
         order={selectedOrder}
