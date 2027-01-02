@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Coffee, Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
+import { Coffee, Eye, EyeOff, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,154 +11,119 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { API_BASE_URL, setAdminToken } from "@/lib/api";
+import { adminApi, extractApiErrorMessage } from "@/lib/api";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 import type { LoginResponse } from "@/lib/admin-types";
 
 export function LoginForm() {
   const router = useRouter();
-  const [username, setUsername] = useState("kasir_alfarabi");
-  const [password, setPassword] = useState("sweettable123");
+  const { loginSession } = useAdminAuth(false);
+
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setErrorMsg("");
+    setErrorMessage("");
 
-    const trimmedUsername = username.trim();
-    if (!trimmedUsername) {
-      setErrorMsg("Username staf wajib diisi.");
+    if (!username.trim() || !password.trim()) {
+      setErrorMessage("Username dan password wajib diisi.");
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMsg("Password minimal 6 karakter.");
-      return;
-    }
-
-    setLoading(true);
-
+    setIsLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: trimmedUsername,
-          password,
-        }),
+      const { data } = await adminApi.post<LoginResponse>("/auth/login", {
+        username: username.trim(),
+        password,
       });
 
-      if (res.ok) {
-        const data = (await res.json()) as Partial<LoginResponse> & {
-          token?: string;
-          data?: { access_token?: string };
-        };
-        const token =
-          data.access_token || data.token || data.data?.access_token;
-
-        if (token) {
-          setAdminToken(token);
-        }
-
-        router.push("/admin/dashboard");
-        return;
-      }
-
-      // Mode preview Progres 1 jika endpoint /api/auth/login belum tersedia (404)
-      if (res.status === 404) {
-        router.push("/admin/dashboard");
-        return;
-      }
-
-      const errData = (await res.json().catch(() => ({}))) as {
-        message?: string | string[];
-      };
-      const message = Array.isArray(errData.message)
-        ? errData.message[0]
-        : errData.message;
-
-      setErrorMsg(message || "Username atau password staf salah.");
-    } catch {
-      // Fallback jika server backend belum dinyalakan saat demo Progres 1
+      const accessToken = data.access_token || data.token || "";
+      loginSession(accessToken, data.user);
+      toast.success(`Selamat datang, ${data.user.nama}!`);
       router.push("/admin/dashboard");
+    } catch (error) {
+      const message = extractApiErrorMessage(
+        error,
+        "Username atau password salah."
+      );
+
+      // Fallback preview bila backend belum aktif (Progres 2 paralel)
+      if (message.includes("tidak dapat dijangkau")) {
+        loginSession("preview-jwt-token", {
+          id: 1,
+          nama: "Staf Preview",
+          username: username.trim(),
+          role: "ADMIN",
+        });
+        toast.info("Backend offline: masuk menggunakan mode preview.");
+        router.push("/admin/dashboard");
+        return;
+      }
+
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   };
 
   return (
-    <Card className="w-full max-w-md rounded-3xl border border-[#D7A86E]/50 bg-white p-2 shadow-lg">
-      <CardHeader className="flex flex-col items-center space-y-3 pt-6 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#D7A86E]/40 bg-[#3E2723] text-[#D7A86E] shadow-md">
-          <Coffee className="h-8 w-8" />
+    <Card className="w-full max-w-md border-[#E5DDD3] bg-white shadow-sm">
+      <CardHeader className="space-y-2 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#2C1A12] text-white">
+          <Coffee className="h-6 w-6" />
         </div>
-        <div className="space-y-1">
-          <CardTitle className="font-serif text-2xl font-bold text-[#2B1613]">
-            SweetTable Staff Portal
-          </CardTitle>
-          <CardDescription className="text-sm text-[#5B403C]">
-            Masuk untuk mengelola pesanan meja, dapur, dan katalog bakery
-          </CardDescription>
-        </div>
+        <CardTitle className="text-2xl font-bold text-[#2C1A12]">
+          SweetTable Staff Portal
+        </CardTitle>
+        <CardDescription className="text-[#6B5B53]">
+          Masuk untuk mengelola pesanan meja, dapur, dan katalog menu.
+        </CardDescription>
       </CardHeader>
 
-      <form onSubmit={handleSubmit}>
-        <CardContent className="space-y-4">
-          {errorMsg && (
-            <div className="rounded-xl bg-[#FEE2E2] p-3 text-xs font-semibold text-[#991B1B]">
-              {errorMsg}
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <Label
-              htmlFor="staff-username"
-              className="text-xs font-bold text-[#2B1613]"
-            >
-              Username Staf
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="username" className="text-[#2C1A12]">
+              Username
             </Label>
-            <div className="relative flex items-center">
-              <User className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#8F706A]" />
-              <Input
-                id="staff-username"
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Masukkan username staf"
-                className="rounded-xl border-[#E3D8D0] bg-[#FDFBF7] py-5 pl-10 text-sm text-[#2B1613] focus-visible:ring-[#D7A86E]"
-                required
-              />
-            </div>
+            <Input
+              id="username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Contoh: admin"
+              className="border-[#E5DDD3] focus-visible:ring-[#C68B59]"
+              disabled={isLoading}
+            />
           </div>
 
-          <div className="space-y-1.5">
-            <Label
-              htmlFor="staff-password"
-              className="text-xs font-bold text-[#2B1613]"
-            >
+          <div className="space-y-2">
+            <Label htmlFor="password" className="text-[#2C1A12]">
               Password
             </Label>
-            <div className="relative flex items-center">
-              <Lock className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#8F706A]" />
+            <div className="relative">
               <Input
-                id="staff-password"
+                id="password"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Masukkan password"
-                className="rounded-xl border-[#E3D8D0] bg-[#FDFBF7] py-5 pl-10 pr-10 text-sm text-[#2B1613] focus-visible:ring-[#D7A86E]"
-                required
+                placeholder="Masukkan password staf"
+                className="border-[#E5DDD3] pr-10 focus-visible:ring-[#C68B59]"
+                disabled={isLoading}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label="Toggle password"
-                className="absolute right-3.5 text-[#8F706A] hover:text-[#2B1613] cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C7B72] hover:text-[#2C1A12]"
+                aria-label="Tampilkan atau sembunyikan password"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -168,22 +134,26 @@ export function LoginForm() {
             </div>
           </div>
 
+          {errorMessage && (
+            <p className="text-sm text-red-600">{errorMessage}</p>
+          )}
+
           <Button
             type="submit"
-            disabled={loading}
-            className="w-full rounded-full bg-[#3E2723] py-6 text-sm font-bold text-[#FDFBF7] shadow-sm hover:bg-[#5D4037] cursor-pointer"
+            disabled={isLoading}
+            className="w-full bg-[#2C1A12] text-white hover:bg-[#3F261B]"
           >
-            {loading ? "Memverifikasi..." : "Masuk ke Dashboard"}
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Memverifikasi...
+              </>
+            ) : (
+              "Masuk ke Dashboard"
+            )}
           </Button>
-        </CardContent>
-
-        <CardFooter className="flex items-center justify-center gap-1.5 border-t border-[#E3D8D0] pt-4 pb-6 text-center">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#8F706A]" />
-          <p className="text-xs text-[#5B403C]">
-            Area Terbatas Khusus Kasir, Koki &amp; Admin SweetTable
-          </p>
-        </CardFooter>
-      </form>
+        </form>
+      </CardContent>
     </Card>
   );
 }
