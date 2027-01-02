@@ -6,7 +6,10 @@ import { RefreshCw, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminHeader } from "@/components/admin/AdminHeader";
-import { FloorTabs } from "@/components/admin/FloorTabs";
+import {
+  FloorTabs,
+  type FloorFilterValue,
+} from "@/components/admin/FloorTabs";
 import { FloorPlanGrid } from "@/components/admin/FloorPlanGrid";
 import { TableDetailPanel } from "@/components/admin/TableDetailPanel";
 import { TableQrModal } from "@/components/admin/TableQrModal";
@@ -17,8 +20,10 @@ import { DUMMY_TABLES } from "@/lib/admin-dummy";
 import type { AdminTableInfo } from "@/lib/admin-types";
 
 const fetchTables = async (url: string): Promise<AdminTableInfo[]> => {
-  const { data } = await adminApi.get<AdminTableInfo[]>(url);
-  return data;
+  const { data } = await adminApi.get(url);
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
 };
 
 export default function AdminTablesPage() {
@@ -38,21 +43,22 @@ export default function AdminTablesPage() {
   const [localTables, setLocalTables] = useState<AdminTableInfo[]>(
     DUMMY_TABLES as AdminTableInfo[]
   );
-  const [selectedFloor, setSelectedFloor] = useState<number>(1);
+  const [selectedFloor, setSelectedFloor] = useState<FloorFilterValue>(1);
   const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
   const [qrModalTable, setQrModalTable] = useState<AdminTableInfo | null>(
     null
   );
   const [isResetting, setIsResetting] = useState(false);
 
+  const safeApiTables = Array.isArray(apiTables) ? apiTables : [];
   const isUsingFallback =
-    Boolean(error) || (!isLoading && (!apiTables || apiTables.length === 0));
-  const tables = isUsingFallback ? localTables : apiTables!;
+    Boolean(error) || (!isLoading && safeApiTables.length === 0);
+  const tables = isUsingFallback ? localTables : safeApiTables;
 
-  const floorTables = useMemo(
-    () => tables.filter((t) => t.floor === selectedFloor),
-    [tables, selectedFloor]
-  );
+  const floorTables = useMemo(() => {
+    if (selectedFloor === "ALL") return tables;
+    return tables.filter((t) => t.floor === selectedFloor);
+  }, [tables, selectedFloor]);
 
   const selectedTable = useMemo(
     () => tables.find((t) => t.id === selectedTableId) ?? null,
@@ -128,13 +134,14 @@ export default function AdminTablesPage() {
             </Button>
           </div>
 
-          <FloorTabs
+                    <FloorTabs
             selectedFloor={selectedFloor}
-            onSelectFloor={(floor) => {
+            onFloorChange={(floor: FloorFilterValue) => {
               setSelectedFloor(floor);
               setSelectedTableId(null);
             }}
           />
+
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             <div className="lg:col-span-2">
