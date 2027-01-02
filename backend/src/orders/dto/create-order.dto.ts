@@ -1,5 +1,3 @@
-export class CreateOrderDto {}
-import { PaymentMethod } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
@@ -12,8 +10,9 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { PaymentMethod } from '@prisma/client';
 
-export class OrderItemInputDto {
+export class OrderItemDto {
   @IsInt()
   @Min(1)
   productId: number;
@@ -24,6 +23,14 @@ export class OrderItemInputDto {
 }
 
 export class CreateOrderDto {
+  @IsInt()
+  @Min(1)
+  tableNumber: number;
+
+  @IsString()
+  @IsNotEmpty({ message: 'Token QR meja wajib diisi' })
+  qrToken: string;
+
   @IsString()
   @IsNotEmpty({ message: 'Nama pemesan wajib diisi' })
   customerName: string;
@@ -36,25 +43,14 @@ export class CreateOrderDto {
   @IsString()
   notes?: string;
 
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  tableNumber?: number;
-
-  @IsOptional()
-  @IsString()
-  tableLocation?: string;
-
-  @IsOptional()
-  @IsString()
-  qrToken?: string;
-
-  @IsEnum(PaymentMethod)
+  @IsEnum(PaymentMethod, {
+    message: 'Metode pembayaran harus QRIS, VIRTUAL_ACCOUNT, atau CASH',
+  })
   paymentMethod: PaymentMethod;
 
   @IsArray()
-  @ArrayMinSize(1, { message: 'Pesanan minimal berisi 1 menu' })
+  @ArrayMinSize(1, { message: 'Pesanan minimal memiliki 1 menu' })
   @ValidateNested({ each: true })
-  @Type(() => OrderItemInputDto)
-  items: OrderItemInputDto[];
+  @Type(() => OrderItemDto)
+  items: OrderItemDto[];
 }
