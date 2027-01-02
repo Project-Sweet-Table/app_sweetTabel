@@ -1,188 +1,124 @@
 "use client";
 
 import { useState } from "react";
-import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { RefreshCw, WifiOff } from "lucide-react";
+import { toast } from "sonner";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { StatsCards } from "@/components/admin/StatsCards";
-import {
-  OrderStatusBadge,
-  PaymentStatusBadge,
-} from "@/components/admin/StatusBadge";
+import { OrdersTable } from "@/components/admin/OrdersTable";
+import { OrderDetailModal } from "@/components/admin/OrderDetailModal";
+import { DashboardSkeleton } from "@/components/admin/DashboardSkeleton";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { DUMMY_ORDERS, DUMMY_TABLES } from "@/lib/admin-dummy";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminOrders } from "@/hooks/useAdminOrders";
+import { adminApi, extractApiErrorMessage } from "@/lib/api";
 import type { AdminOrder, OrderStatus } from "@/lib/admin-types";
 
 export default function AdminDashboardPage() {
-  const [orders, setOrders] = useState<AdminOrder[]>(DUMMY_ORDERS);
+  useAdminAuth(false);
+  const {
+    orders,
+    isLoading,
+    isValidating,
+    isUsingFallback,
+    mutateOrders,
+  } = useAdminOrders();
 
-  const activeOrdersCount = orders.filter(
-    (order) => order.status !== "COMPLETED"
-  ).length;
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState<number | null>(null);
 
-  const occupiedTablesCount = DUMMY_TABLES.filter(
-    (table) => table.isOccupied
-  ).length;
+  const handleUpdateStatus = async (
+    orderId: number,
+    nextStatus: OrderStatus
+  ) => {
+    setUpdatingOrderId(orderId);
+    try {
+      await adminApi.patch(`/orders/${orderId}/status`, {
+        status: nextStatus,
+      });
+      await mutateOrders();
+      toast.success(`Status pesanan berhasil diubah menjadi ${nextStatus}.`);
+    } catch (error) {
+      const message = extractApiErrorMessage(
+        error,
+        "Gagal memperbarui status pesanan."
+      );
 
-  const handleUpdateStatus = (orderId: number, nextStatus: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((order) =>
-        order.id === orderId ? { ...order, status: nextStatus } : order
-      )
-    );
+      // Fallback mode preview saat backend belum aktif
+      if (message.includes("tidak dapat dijangkau")) {
+        mutateOrders(
+          orders.map((order) =>
+            order.id === orderId ? { ...order, status: nextStatus } : order
+          ),
+          false
+        );
+        toast.info(`Mode preview: status pesanan diubah ke ${nextStatus}.`);
+      } else {
+        toast.error(message);
+      }
+    } finally {
+      setUpdatingOrderId(null);
+    }
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-[#F8F7F4] text-[#2C1A12]">
-      <AdminSidebar activeOrderCount={activeOrdersCount} />
+    <div className="flex min-h-screen flex-col bg-[#FAF7F2]">
+      <AdminHeader
+        title="Pantauan Pesanan & Dapur"
+        subtitle="Kelola pesanan masuk dari pelanggan meja 1–12 secara real-time."
+      />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <AdminHeader
-          title="Pantauan Pesanan Meja"
-          subtitle="Daftar pesanan pelanggan masuk secara real-time (Data Dummy Progres 1)"
-          rightAction={
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E7DDD2] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2C1A12]">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
-              Dapur Aktif • {activeOrdersCount} Pesanan
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 p-6">
+        {/* Bar Status Koneksi & Tombol Refresh */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {isUsingFallback ? (
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+              <WifiOff className="h-3.5 w-3.5" />
+              Backend offline — menampilkan data preview dummy
             </div>
-          }
-        />
+          ) : (
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              Terhubung ke server (auto-refresh aktif)
+            </div>
+          )}
 
-        <main className="flex-1 space-y-6 p-6">
-          <StatsCards
-            orders={orders}
-            occupiedTablesCount={occupiedTablesCount}
-            totalTables={DUMMY_TABLES.length}
-          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => mutateOrders()}
+            disabled={isValidating}
+            className="border-[#E5DDD3] bg-white text-[#2C1A12] hover:bg-[#F3ECE2]"
+          >
+            <RefreshCw
+              className={`mr-1.5 h-3.5 w-3.5 ${
+                isValidating ? "animate-spin" : ""
+              }`}
+            />
+            Muat Ulang Data
+          </Button>
+        </div>
 
-          <section className="overflow-hidden rounded-2xl border border-[#E7DDD2] bg-white shadow-xs">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b border-[#E7DDD2] bg-[#FAF7F2] hover:bg-[#FAF7F2]">
-                  <TableHead className="font-bold text-[#6B5447]">
-                    Nomor Meja
-                  </TableHead>
-                  <TableHead className="font-bold text-[#6B5447]">
-                    Nama Pemesan
-                  </TableHead>
-                  <TableHead className="font-bold text-[#6B5447]">
-                    Detail Pesanan
-                  </TableHead>
-                  <TableHead className="font-bold text-[#6B5447]">
-                    Total &amp; Bayar
-                  </TableHead>
-                  <TableHead className="font-bold text-[#6B5447]">
-                    Status
-                  </TableHead>
-                  <TableHead className="text-right font-bold text-[#6B5447]">
-                    Aksi Staf
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
+        {isLoading ? (
+          <DashboardSkeleton />
+        ) : (
+          <>
+            <StatsCards orders={orders} />
+            <OrdersTable
+              orders={orders}
+              updatingOrderId={updatingOrderId}
+              onUpdateStatus={handleUpdateStatus}
+              onSelectOrder={setSelectedOrder}
+            />
+          </>
+        )}
+      </main>
 
-              <TableBody className="divide-y divide-[#E7DDD2]">
-                {orders.map((order) => (
-                  <TableRow
-                    key={order.id}
-                    className="border-0 hover:bg-[#FAF7F2]/60"
-                  >
-                    <TableCell className="align-top py-4">
-                      <span className="inline-flex items-center justify-center rounded-xl bg-[#2C1A12] px-3 py-2 font-mono text-sm font-bold text-[#FAF7F2]">
-                        #{order.tableNumber.toString().padStart(2, "0")}
-                      </span>
-                      <p className="mt-1 text-[11px] text-[#8F706A]">
-                        Lantai {order.floor}
-                      </p>
-                    </TableCell>
-
-                    <TableCell className="align-top py-4">
-                      <p className="font-bold text-[#2C1A12]">
-                        {order.customerName}
-                      </p>
-                      <p className="font-mono text-xs text-[#6B5447]">
-                        {order.orderCode} • {order.createdAt}
-                      </p>
-                    </TableCell>
-
-                    <TableCell className="align-top py-4">
-                      <ul className="space-y-1 text-sm text-[#2C1A12]">
-                        {order.items.map((item, idx) => (
-                          <li key={idx}>
-                            <span className="font-bold">{item.quantity}x</span>{" "}
-                            {item.name}
-                          </li>
-                        ))}
-                      </ul>
-                    </TableCell>
-
-                    <TableCell className="align-top py-4">
-                      <p className="font-bold text-[#2C1A12]">
-                        Rp {order.totalPrice.toLocaleString("id-ID")}
-                      </p>
-                      <div className="mt-1">
-                        <PaymentStatusBadge status={order.paymentStatus} />
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="align-top py-4">
-                      <OrderStatusBadge status={order.status} />
-                    </TableCell>
-
-                    <TableCell className="align-top py-4 text-right">
-                      {order.status === "PENDING" && (
-                        <Button
-                          size="sm"
-                          onClick={() =>
-                            handleUpdateStatus(order.id, "PROCESSING")
-                          }
-                          className="rounded-full bg-[#5D4037] text-xs font-bold text-white hover:bg-[#3E2723]"
-                        >
-                          Proses Dapur
-                        </Button>
-                      )}
-                      {order.status === "PROCESSING" && (
-                        <Button
-                          size="sm"
-                          onClick={() =>
-                            handleUpdateStatus(order.id, "DELIVERED")
-                          }
-                          className="rounded-full bg-[#D7A86E] text-xs font-bold text-[#2A1700] hover:bg-[#C68B59]"
-                        >
-                          Antar ke Meja
-                        </Button>
-                      )}
-                      {order.status === "DELIVERED" && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            handleUpdateStatus(order.id, "COMPLETED")
-                          }
-                          className="rounded-full border-[#E7DDD2] bg-[#FAF7F2] text-xs font-bold text-[#2C1A12] hover:bg-[#EFE7DC]"
-                        >
-                          Selesai &amp; Reset Meja
-                        </Button>
-                      )}
-                      {order.status === "COMPLETED" && (
-                        <span className="inline-flex rounded-full bg-stone-100 px-3 py-1.5 text-xs font-semibold text-stone-500">
-                          Meja Direset
-                        </span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </section>
-        </main>
-      </div>
+      <OrderDetailModal
+        order={selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+      />
     </div>
   );
 }
