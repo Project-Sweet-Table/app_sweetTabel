@@ -1,6 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTableDto } from './dto/create-table.dto.js';
+import { UpdateTableDto } from './dto/update-table.dto.js';
 
 @Injectable()
 export class TablesService {
@@ -11,6 +16,26 @@ export class TablesService {
       where: floor !== undefined ? { floor } : undefined,
       orderBy: { tableNumber: 'asc' },
     });
+  }
+
+  async verifyQr(tableNumber: number, token: string) {
+    if (!tableNumber || !token?.trim()) {
+      throw new UnprocessableEntityException(
+        'Nomor meja dan token QR wajib diisi',
+      );
+    }
+
+    const table = await this.prisma.tableInfo.findUnique({
+      where: { tableNumber },
+    });
+
+    if (!table || table.qrToken !== token.trim()) {
+      throw new UnprocessableEntityException(
+        'Token QR meja tidak valid atau tidak sesuai',
+      );
+    }
+
+    return table;
   }
 
   async findOne(id: number) {
@@ -28,6 +53,15 @@ export class TablesService {
   async create(createTableDto: CreateTableDto) {
     return this.prisma.tableInfo.create({
       data: createTableDto,
+    });
+  }
+
+  async update(id: number, updateTableDto: UpdateTableDto) {
+    await this.findOne(id);
+
+    return this.prisma.tableInfo.update({
+      where: { id },
+      data: updateTableDto,
     });
   }
 }
